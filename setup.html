@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ตั้งค่าครั้งแรก — McEnergy CRM</title>
+<style>
+body{margin:0;font-family:'IBM Plex Sans Thai',system-ui,sans-serif;background:#F4F6FA;color:#0F172A;font-size:14px}
+main{max-width:640px;margin:40px auto;background:#fff;border:1px solid #E4E7EC;border-radius:14px;padding:28px;display:flex;flex-direction:column;gap:14px}
+h1{margin:0;font-size:22px}.muted{color:#5B6474}
+.row{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border:1px solid #EEF0F3;border-radius:10px}
+.ok{color:#146C3A;font-weight:600}.bad{color:#A11B12;font-weight:600}
+button{min-height:42px;padding:0 16px;border-radius:10px;border:1px solid #1B4597;background:#1B4597;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+button:disabled{opacity:.5;cursor:default}
+code{background:#F2F4F7;padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<main>
+  <h1>ตั้งค่า McEnergy CRM ครั้งแรก</h1>
+  <p class="muted">สำหรับผู้ดูแลระบบ · หน้านี้สร้างรายการข้อมูล (SharePoint List) ที่แอปใช้เก็บข้อมูล ต้องเป็นเจ้าของ (Owner) ของ SharePoint site</p>
+  <div id="out" class="row">กำลังเข้าสู่ระบบ Microsoft…</div>
+  <div><button id="mk" disabled>สร้างรายการข้อมูล</button></div>
+  <p class="muted">เมื่อสร้างเสร็จ เปิด <a href="./">หน้าแอป</a> → สร้างผู้ดูแลคนแรก หรือกด "นำเข้าไฟล์สำรอง (JSON)" เพื่อย้ายข้อมูลจากแอปเดิม</p>
+</main>
+<script src="config.js"></script>
+<script src="msal-browser.min.js"></script>
+<script src="platform-azure.js"></script>
+<script>
+var out=document.getElementById('out'),mk=document.getElementById('mk');
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function show(html){out.innerHTML=html}
+async function check(){
+  try{
+    await MCE_SETUP.signIn();
+    var st=await MCE_SETUP.status();
+    var c=MCE_CONFIG;
+    if(st.list){show('<div><div class="ok">✓ พร้อมใช้งาน</div>Site: <a href="'+esc(st.site.webUrl)+'" target="_blank">'+esc(st.site.displayName||st.site.webUrl)+'</a><br>List: <code>'+esc(c.listName||'McECRM_Data')+'</code> มีอยู่แล้ว · ลงชื่อเข้าใช้: '+esc(MCE_HOST.email)+'</div>');mk.disabled=true;mk.textContent='สร้างแล้ว'}
+    else{show('<div>Site: <a href="'+esc(st.site.webUrl)+'" target="_blank">'+esc(st.site.displayName||st.site.webUrl)+'</a><br><span class="bad">ยังไม่มี List</span> <code>'+esc(c.listName||'McECRM_Data')+'</code> — กดปุ่มด้านล่างเพื่อสร้าง</div>');mk.disabled=false}
+  }catch(e){show('<div><div class="bad">ตรวจสอบไม่สำเร็จ</div>'+esc(e.message||e)+'<br><span class="muted">ตรวจ config.js (tenantId, clientId, siteHost, sitePath) และสิทธิ์ Sites.Manage.All ของ App registration</span></div>')}
+}
+mk.onclick=async function(){mk.disabled=true;mk.textContent='กำลังสร้าง…';try{await MCE_SETUP.createList();await check()}catch(e){show('<div class="bad">สร้างไม่สำเร็จ: '+esc(e.message||e)+'</div>');mk.disabled=false;mk.textContent='ลองอีกครั้ง'}};
+check();
+</script>
+</body>
+</html>
